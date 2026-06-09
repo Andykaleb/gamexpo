@@ -1,0 +1,419 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ExpoCredit Challenge</title>
+<style>
+:root {
+  --bg:#050b22; --panel:#111b3d; --gold:#f7c948; --blue:#102a63; --light:#eaf1ff;
+  --green:#18b26b; --red:#e64848; --line:#2c3d7a;
+}
+* { box-sizing:border-box; }
+body {
+  margin:0; font-family:Arial, Helvetica, sans-serif; color:var(--light);
+  background: radial-gradient(circle at top, #15346e 0%, #07102d 45%, #020613 100%);
+  min-height:100vh;
+}
+.app { max-width:1120px; margin:0 auto; padding:24px; }
+.header { display:flex; justify-content:space-between; align-items:center; gap:16px; margin-bottom:18px; }
+.logo { display:flex; align-items:center; gap:14px; }
+.logo img { max-height:52px; background:white; border-radius:8px; padding:6px; }
+.title { line-height:1.1; }
+.title h1 { margin:0; color:var(--gold); font-size:30px; letter-spacing:.5px; }
+.title p { margin:4px 0 0; opacity:.85; }
+.pill { padding:8px 12px; border:1px solid var(--gold); border-radius:999px; color:var(--gold); font-weight:bold; }
+.grid { display:grid; grid-template-columns: 1fr 280px; gap:20px; }
+.card {
+  background:linear-gradient(180deg, rgba(26,42,92,.96), rgba(10,19,51,.96));
+  border:1px solid var(--line); border-radius:18px; padding:24px; box-shadow:0 12px 30px rgba(0,0,0,.35);
+}
+.question-meta { display:flex; justify-content:space-between; gap:10px; align-items:center; margin-bottom:14px; }
+.category { color:var(--gold); font-weight:bold; }
+.prize { font-size:24px; color:var(--gold); font-weight:bold; }
+.question { font-size:24px; line-height:1.35; margin:22px 0; min-height:115px; }
+.options { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+.option {
+  border:2px solid #5b6cb0; background:#080f2a; border-radius:999px; color:white; padding:16px 18px;
+  text-align:left; cursor:pointer; font-size:16px; transition:.15s; min-height:64px;
+}
+.option:hover { border-color:var(--gold); transform:translateY(-1px); }
+.option.disabled { opacity:.28; pointer-events:none; }
+.option.correct { background:rgba(24,178,107,.22); border-color:var(--green); }
+.option.wrong { background:rgba(230,72,72,.22); border-color:var(--red); }
+.controls { display:flex; flex-wrap:wrap; gap:10px; margin-top:20px; }
+button.primary, button.secondary {
+  border:none; border-radius:10px; padding:12px 16px; cursor:pointer; font-weight:bold;
+}
+button.primary { background:var(--gold); color:#111; }
+button.secondary { background:#22346f; color:white; border:1px solid #5367af; }
+button:disabled { opacity:.45; cursor:not-allowed; }
+.feedback {
+  margin-top:22px; padding:18px; border-radius:14px; background:#091231; border:1px solid #5263a5; display:none;
+}
+.feedback h2 { margin:0 0 10px; }
+.feedback.good h2 { color:var(--green); }
+.feedback.bad h2 { color:var(--red); }
+.feedback .answer { color:var(--gold); font-weight:bold; }
+.sidebar h3 { margin-top:0; color:var(--gold); }
+.money-list { list-style:none; padding:0; margin:0; max-height:560px; overflow:auto; }
+.money-list li { display:flex; justify-content:space-between; padding:6px 10px; border-bottom:1px solid rgba(255,255,255,.08); border-radius:8px; }
+.money-list li.current { background:var(--gold); color:#111; font-weight:bold; }
+.money-list li.done { color:#a8c7ff; }
+.lifelines { display:grid; grid-template-columns:1fr; gap:10px; margin:16px 0; }
+.lifeline { background:#0e1941; border:1px solid #6377be; color:white; border-radius:12px; padding:12px; text-align:left; }
+.lifeline.available { border-color:var(--gold); box-shadow:0 0 0 1px var(--gold) inset; }
+.lifeline.used { opacity:.4; text-decoration:line-through; }
+.start { text-align:center; padding:42px; }
+.start h1 { color:var(--gold); font-size:42px; }
+.small { font-size:13px; opacity:.8; }
+.final { text-align:center; }
+.final h1 { color:var(--gold); font-size:42px; }
+@media (max-width: 850px) {
+  .grid { grid-template-columns:1fr; }
+  .options { grid-template-columns:1fr; }
+}
+
+.money-list li.p1{background:rgba(255,248,196,.10)}
+.money-list li.p2{background:rgba(255,236,128,.14)}
+.money-list li.p3{background:rgba(255,215,64,.18)}
+.money-list li.p4{background:rgba(255,193,7,.22)}
+.money-list li.p5{background:rgba(255,171,0,.28)}
+.money-list li.current{background:linear-gradient(90deg,#ffe082,#ffb300)!important;color:#111;font-weight:bold;box-shadow:0 0 14px rgba(255,193,7,.45)}
+.pauseBox{position:fixed;inset:0;background:rgba(0,0,0,.82);display:none;align-items:center;justify-content:center;z-index:9999;padding:20px}
+.pauseInner{max-width:680px;background:#111b3d;border:2px solid var(--gold);border-radius:22px;padding:32px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.55)}
+.pauseInner h1{color:var(--gold)}
+
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <div class="logo">
+      <img src="data:image/png;base64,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" alt="ExpoCredit Logo">
+      <div class="title">
+        <h1>¿Quién Quiere Ser Millonario?</h1>
+        <p>ExpoCredit Challenge · Broker University</p>
+      </div>
+    </div>
+    <div class="pill" id="statusPill">25 preguntas</div>
+  </div>
+
+  <div id="startScreen" class="card start">
+    <h1>🏆 ExpoCredit Challenge</h1>
+    <p>Banco actual: <strong>34 preguntas</strong> · Juego: <strong>25 preguntas aleatorias</strong></p>
+    <p>Incluye grupos de exclusión, explicación después de cada respuesta y comodines.</p>
+    <button class="primary" onclick="startGame()">Comenzar juego</button>
+    <p class="small">Comodines: 2 comodines 50/50 disponibles cuando quieras · 1 llamada a un amigo disponible cuando quieras.</p>
+  </div>
+
+  <div id="gameScreen" style="display:none">
+    <div class="grid">
+      <div class="card">
+        <div class="question-meta">
+          <div>
+            <div id="qNumber" class="category"></div>
+            <div id="qCategory" class="small"></div>
+          </div>
+          <div id="qPrize" class="prize"></div>
+        </div>
+        <div id="questionText" class="question"></div>
+        <div id="options" class="options"></div>
+        <div class="controls">
+          <button id="fiftyBtn" class="secondary" onclick="useFifty()" disabled>Usar 50/50</button>
+          <button id="phoneBtn" class="secondary" onclick="usePhone()" disabled>Llamar a un amigo</button>
+          <button id="audioBtn" class="secondary" onclick="toggleAudio()">Activar sonido</button>
+          <button id="nextBtn" class="primary" onclick="nextQuestion()" style="display:none">Continuar</button>
+        </div>
+        <div id="phoneAdvice" class="feedback"></div>
+        <div id="feedback" class="feedback"></div>
+      </div>
+      <div class="card sidebar">
+        <h3>Escalera de premios</h3>
+        <ul id="moneyList" class="money-list"></ul>
+        <h3>Comodines</h3>
+        <div class="lifelines">
+          <div id="life5050" class="lifeline available">50/50 disponibles: <strong id="fiftyCount">2</strong></div>
+          <div id="lifePhone" class="lifeline available">📞 Llamada a un amigo: <strong id="phoneStatus">Disponible</strong></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="finalScreen" class="card final" style="display:none"></div>
+</div>
+
+<script>
+const QUESTION_BANK = [{"id": "001", "category": "KYC", "tier": "GOLD", "group": "KYC_01", "question": "¿Cuál es la principal consecuencia de entregar un KYC superficial o basado únicamente en información de la página web del prospecto?", "options": ["Crédito tendrá menos trabajo de validación.", "Se incrementan las preguntas adicionales y se retrasa el análisis.", "Se reduce el número de documentos requeridos.", "El prospecto obtiene una mejor calificación crediticia."], "answer": 1, "explanation": "Un KYC de calidad debe contener información de valor obtenida directamente del prospecto. Cuando el contenido es superficial, Crédito necesita realizar más consultas para comprender el negocio, generando retrasos en el proceso.", "lesson": "El KYC debe demostrar conocimiento real del cliente, no repetir información pública."}, {"id": "002", "category": "KYC", "tier": "GOLD", "group": "KYC_02", "question": "¿Cuál de las siguientes opciones representa información de mayor valor para incluir en un KYC?", "options": ["La descripción corporativa publicada en la página web del prospecto.", "Información obtenida directamente de conversaciones con el prospecto sobre su operación, clientes y planes de crecimiento.", "El contenido de sus redes sociales.", "El texto de la sección “Quiénes Somos” de su sitio web."], "answer": 1, "explanation": "La información de valor es aquella que el BDO obtiene de primera mano a través de conversaciones con el prospecto o broker. La información pública ya puede ser consultada por Crédito.", "lesson": "El valor del BDO está en aportar información que Crédito no puede encontrar fácilmente en fuentes públicas."}, {"id": "003", "category": "KYC", "tier": "GOLD", "group": "KYC_03", "question": "Un BDO completa el KYC copiando información de la página web del prospecto y agregando muy pocos detalles obtenidos en reuniones. ¿Cuál es el principal problema?", "options": ["El documento será rechazado automáticamente.", "El KYC aporta poco valor al análisis porque no refleja conocimiento directo del cliente.", "El cliente pierde capacidad de financiamiento.", "El historial de pagos deja de ser válido."], "answer": 1, "explanation": "El objetivo del KYC es proporcionar a Crédito información que no puede obtener fácilmente de fuentes públicas. Un KYC basado únicamente en información corporativa refleja poco conocimiento del cliente.", "lesson": "Un buen KYC debe evidenciar que el BDO entiende la operación real del cliente."}, {"id": "004", "category": "KYC", "tier": "PLATINUM", "group": "KYC_SCOPE", "question": "¿Por qué es importante que el KYC incluya información sobre líneas de negocio, capacidad operativa, mercado objetivo, estacionalidad y planes de crecimiento del prospecto?", "options": ["Porque permite a Crédito comprender el negocio, su capacidad operativa y las necesidades reales de financiamiento.", "Porque reemplaza los estados financieros.", "Porque reduce la necesidad de solicitar historiales de pago.", "Porque permite aprobar automáticamente la línea de factoring."], "answer": 0, "explanation": "Esta información permite entender cómo opera el negocio, quiénes son sus clientes, qué capacidad tiene para ejecutar sus operaciones y cuáles son sus perspectivas de crecimiento.", "lesson": "El KYC conecta la historia comercial del prospecto con la necesidad real de financiamiento."}, {"id": "005", "category": "KYC / Crédito", "tier": "PLATINUM+", "group": "FINANCING_NEED", "question": "Un prospecto solicita una línea de factoring significativamente superior a su volumen histórico de ventas. ¿Qué información del KYC aporta más valor para que Crédito evalúe si esa necesidad es razonable?", "options": ["La descripción detallada de sus instalaciones y activos operativos.", "La explicación sobre nuevos contratos, órdenes de compra o planes de expansión que respalden el crecimiento proyectado.", "El número total de clientes activos que tiene la empresa.", "La antigüedad de la relación comercial con sus principales deudores."], "answer": 1, "explanation": "Aunque toda la información es relevante, cuando la necesidad supera el histórico, Crédito necesita evidencia concreta que explique el crecimiento esperado.", "lesson": "Las líneas sobredimensionadas deben estar respaldadas por hechos verificables."}, {"id": "006", "category": "KYC", "tier": "PLATINUM", "group": "PAYMENT_TERMS", "question": "Durante la revisión de un expediente, el KYC indica que un deudor paga a 60 días, pero las facturas, contratos e historial de pagos muestran condiciones de 90 días. ¿Cuál es la principal preocupación para Crédito?", "options": ["El deudor podría estar pagando antes de lo esperado.", "La discrepancia puede generar preguntas adicionales y afectar la validez del análisis.", "El cliente deberá presentar nuevos estados financieros.", "La línea de factoring será rechazada automáticamente."], "answer": 1, "explanation": "Los términos de pago reportados en el KYC deben coincidir con la documentación entregada y con el comportamiento real de pago.", "lesson": "Si los términos declarados no son los reales, el análisis pierde validez."}, {"id": "007", "category": "KYC", "tier": "PLATINUM+", "group": "PAYMENT_TERMS", "question": "Un prospecto comenta que, una vez obtenga factoring, planea renegociar con sus deudores para extender los términos de pago de 60 a 90 días. ¿Qué términos deben registrarse en el KYC?", "options": ["Los términos proyectados después de obtener el factoring.", "Un promedio entre los términos actuales y los proyectados.", "Los términos actuales respaldados por facturas, contratos u órdenes de compra vigentes.", "Los términos que generen una mejor percepción de riesgo."], "answer": 2, "explanation": "El KYC debe reflejar la realidad actual del negocio. Los cambios futuros pueden mencionarse como contexto, pero no reemplazan los términos vigentes.", "lesson": "Crédito analiza el comportamiento histórico con base en términos actuales, no en escenarios futuros."}, {"id": "008", "category": "Crédito", "tier": "PLATINUM", "group": "FINANCING_NEED", "question": "¿Cuál de las siguientes justificaciones aporta más valor para explicar una necesidad de financiamiento?", "options": ["“La empresa quiere tener más liquidez.”", "“La empresa espera vender más este año.”", "“La empresa obtuvo dos nuevos contratos por USD 3 millones y necesita capital para atender el incremento de producción.”", "“La empresa desea mejorar su flujo de caja.”"], "answer": 2, "explanation": "Las necesidades de financiamiento deben estar respaldadas por hechos concretos y verificables.", "lesson": "Las explicaciones genéricas no sustituyen contratos, órdenes de compra o evidencia de crecimiento."}, {"id": "009", "category": "Crédito", "tier": "PLATINUM", "group": "FINANCING_NEED", "question": "¿Cuál de las siguientes situaciones tiene mayor probabilidad de generar observaciones por parte de Crédito?", "options": ["Solicitar una línea consistente con el volumen histórico de ventas.", "Solicitar una línea superior al histórico sin documentación que justifique el crecimiento.", "Presentar contratos vigentes de clientes actuales.", "Explicar claramente el destino de los recursos."], "answer": 1, "explanation": "Una necesidad sobredimensionada sin soporte documental genera observaciones porque no guarda proporción con el historial del negocio.", "lesson": "Si la necesidad supera lo histórico, debe venir sustentada."}, {"id": "010", "category": "Crédito / KYC", "tier": "PLATINUM", "group": "BDO_ROLE", "question": "Un BDO dedica gran parte de su tiempo a calcular diluciones y analizar historiales de pago, pero conoce poco sobre el negocio, los clientes y el mercado del prospecto. ¿Cuál es el principal problema de este enfoque?", "options": ["Está invirtiendo esfuerzo en tareas que corresponden a Crédito y dejando de aportar información comercial clave.", "Los historiales de pago dejarán de ser válidos.", "La línea de factoring será rechazada automáticamente.", "El KYC ya no será necesario."], "answer": 0, "explanation": "El mayor valor del BDO es su conocimiento del cliente, su operación, mercado y relaciones comerciales. El análisis técnico corresponde a Crédito.", "lesson": "El BDO debe aportar contexto comercial; Crédito profundiza en el análisis técnico."}, {"id": "011", "category": "Crédito / Deudores", "tier": "PLATINUM", "group": "DEBTOR_INFO", "question": "¿Por qué es importante que la información del cuadro de deudores coincida con la registrada en el Factoring Application Form y en los historiales de pago?", "options": ["Porque facilita la validación de la información y evita consultas adicionales durante el análisis.", "Porque determina automáticamente la tasa de financiamiento.", "Porque permite omitir la revisión de los historiales de pago.", "Porque elimina la necesidad de validar al deudor."], "answer": 0, "explanation": "La consistencia entre documentos permite validar correctamente la información de los deudores y evita reprocesos.", "lesson": "Las diferencias en nombres, direcciones o antigüedad generan consultas adicionales."}, {"id": "012", "category": "Buró de Crédito", "tier": "PLATINUM", "group": "CREDIT_BUREAU", "question": "Un BDO envía un expediente completo a Crédito, pero omite la autorización para consulta de buró de crédito porque planea solicitarla más adelante. ¿Cuál es el principal riesgo de esta decisión?", "options": ["Crédito deberá detener o retrasar parte del análisis hasta contar con la autorización correspondiente.", "El cliente perderá automáticamente la posibilidad de obtener financiamiento.", "Será necesario volver a elaborar el KYC.", "Los estados financieros dejarán de ser válidos."], "answer": 0, "explanation": "La autorización de buró debe enviarse desde el inicio junto con el expediente. Si se entrega tarde, retrasa el análisis.", "lesson": "No dejes documentos críticos para después."}, {"id": "013", "category": "Buró de Crédito", "tier": "PLATINUM+", "group": "CREDIT_BUREAU", "question": "Un cliente entrega la autorización para consulta de buró firmada por su Director Financiero. El BDO confirma que el documento está completamente diligenciado. ¿Qué debería validar antes de enviar el expediente?", "options": ["Que el Director Financiero tenga más de dos años en la empresa.", "Que el Director Financiero haya participado en la negociación de la línea.", "Que quien firma corresponda al Representante Legal registrado en el acta vigente o tenga facultades debidamente acreditadas.", "Que la empresa tenga ventas superiores a USD 1 millón anual."], "answer": 2, "explanation": "La autorización debe estar firmada por el RL vigente o por una persona con facultades acreditadas.", "lesson": "Un documento completo no es suficiente si la persona que firma no tiene facultades."}, {"id": "014", "category": "Estados Financieros", "tier": "PLATINUM+", "group": "FINANCIALS", "question": "¿Cuál de los siguientes expedientes cumple correctamente con los requisitos mínimos de estados financieros para iniciar el análisis?", "options": ["Dos años fiscales cerrados con Estado de Resultados únicamente, más un interino de 60 días.", "Dos años fiscales cerrados con Balance General y Estado de Resultados, más un interino de 120 días.", "Dos años fiscales cerrados con Balance General y Estado de Resultados, más un interino del último trimestre con menos de 90 días de antigüedad.", "Un año fiscal cerrado con Balance General y Estado de Resultados, más un interino reciente."], "answer": 2, "explanation": "Se requieren dos años fiscales cerrados y un interino del último trimestre con antigüedad no mayor a 90 días. Cada período debe incluir P&L y Balance General.", "lesson": "El análisis financiero requiere períodos correctos, vigencia y ambos estados financieros."}, {"id": "015", "category": "Historiales de Pago", "tier": "PLATINUM+", "group": "PAY_HISTORY", "question": "Un BDO prepara el historial de pagos de un deudor utilizando un formato propio de Excel. Además, registra únicamente las facturas más representativas del período y, en pagos parciales, incluye solo la fecha del último pago. ¿Cuál es la principal observación de Crédito?", "options": ["El historial no cumple con los lineamientos establecidos porque debe utilizarse el formato de ExpoCredit y registrarse la totalidad de las facturas y pagos.", "El historial puede utilizarse siempre que las facturas seleccionadas representen más del 80% de la facturación.", "El único problema es que faltan las notas de crédito.", "El formato utilizado es irrelevante si los montos son correctos."], "answer": 0, "explanation": "Debe utilizarse el formato de ExpoCredit, incluir todas las facturas del período y documentar cada pago parcial con su fecha.", "lesson": "Un historial incompleto puede distorsionar el análisis de pago y dilución."}, {"id": "016", "category": "Historiales de Pago", "tier": "PLATINUM+", "group": "PAY_HISTORY_MEX", "question": "Un BDO informa que no adjuntó el historial de pagos porque Crédito puede obtenerlo directamente sin necesidad de solicitarlo al cliente. ¿En cuál de los siguientes casos esta afirmación sería correcta?", "options": ["Deudor local en México, validado a través de Ekatena/SAT.", "Deudor local en Colombia, validado a través de DataCrédito.", "Deudor local en Perú, validado a través de Infocorp.", "Deudor local en Estados Unidos, validado a través de Dun & Bradstreet."], "answer": 0, "explanation": "La excepción aplica para deudores locales en México, donde Crédito puede obtener directamente la información mediante Ekatena/SAT.", "lesson": "No confundas herramientas de consulta crediticia con excepciones operativas para historiales de pago."}, {"id": "017", "category": "Declaraciones de Renta", "tier": "PLATINUM", "group": "TAX_RETURNS", "question": "Un BDO recibe las declaraciones de renta de un prospecto y confirma que contienen toda la información financiera requerida. Sin embargo, ninguna tiene sello, firma electrónica verificable ni constancia de recepción por parte de la autoridad fiscal. ¿Cuál sería la principal observación de Crédito?", "options": ["Las declaraciones podrían requerir validación adicional porque no existe evidencia de que hayan sido presentadas ante la autoridad fiscal correspondiente.", "Las declaraciones únicamente pueden utilizarse si están auditadas.", "Será necesario reemplazarlas por estados financieros interinos.", "La empresa deberá presentar un nuevo KYC."], "answer": 0, "explanation": "Las declaraciones deben incluir evidencia de presentación o recepción ante la autoridad fiscal correspondiente.", "lesson": "No basta con que la declaración esté completa; debe evidenciar que fue presentada oficialmente."}, {"id": "018", "category": "CxC / CxP", "tier": "PLATINUM+", "group": "AR_AP", "question": "¿Cuál de las siguientes opciones describe correctamente los requisitos mínimos que debe cumplir un reporte de cuentas por cobrar y por pagar para ser presentado a Crédito?", "options": ["Reporte por fecha de vencimiento, con fecha de corte identificada, antigüedad no mayor a 60 días e indicación de la moneda utilizada.", "Reporte por fecha de vencimiento, con fecha de corte identificada, antigüedad no mayor a 30 días e indicación de la moneda utilizada.", "Reporte por fecha de vencimiento, con fecha de corte identificada, antigüedad no mayor a 90 días e indicación de la moneda utilizada.", "Reporte por fecha de vencimiento, antigüedad no mayor a 30 días, indicación de la moneda utilizada y clasificación por antigüedad, sin necesidad de fecha de corte."], "answer": 1, "explanation": "El reporte debe estar por fecha de vencimiento, tener antigüedad no mayor a 30 días, indicar fecha de corte y moneda.", "lesson": "Un reporte aparentemente completo falla si supera 30 días o no trae fecha de corte."}, {"id": "019", "category": "Deuda Financiera", "tier": "PLATINUM+", "group": "FIN_DEBT", "question": "¿Cuál de las siguientes opciones contiene la información mínima requerida para documentar correctamente una obligación financiera vigente dentro del expediente?", "options": ["Nombre de la entidad financiera, balance actual, tipo de facilidad, fecha de vencimiento y tasa de interés.", "Nombre de la entidad financiera, balance actual, tipo de facilidad, fecha de vencimiento, tasa de interés y garantías otorgadas, si aplica.", "Nombre de la entidad financiera, monto original del crédito, tipo de facilidad, fecha de desembolso, fecha de vencimiento y tasa de interés.", "Nombre de la entidad financiera, balance actual, fecha de vencimiento, tasa de interés y garantías otorgadas, si aplica."], "answer": 1, "explanation": "Para cada obligación debe reportarse entidad, saldo actual, tipo de facilidad, vencimiento, tasa y garantías si aplican.", "lesson": "No basta con saber el saldo; Crédito necesita entender naturaleza, condiciones y garantías de la deuda."}, {"id": "020", "category": "Checklist Final Crédito", "tier": "JACKPOT", "group": "CHECKLIST_CREDIT_FINAL", "question": "¿Cuál de los siguientes expedientes estaría listo para enviarse a Crédito sin generar observaciones documentales inmediatas?", "options": ["KYC completo; buró firmado por el RL; estados financieros completos; historiales completos; CxC/CxP con fecha de corte y moneda; deuda completa; declaraciones de renta; interino financiero de 120 días.", "KYC completo; buró firmado por el RL; estados financieros de 2 años e interino de 60 días; historiales completos; CxC/CxP de 20 días; deuda completa; declaraciones de renta; necesidad de USD 2 millones sin soporte.", "KYC completo; buró firmado por el RL; estados financieros de 2 años e interino de 45 días; historiales completos; CxC/CxP de 15 días; declaraciones de renta; necesidad respaldada; deuda sin garantías reportadas.", "KYC completo; buró firmado por el RL; estados financieros de 2 años e interino de 45 días; historiales completos; CxC/CxP de 15 días con fecha de corte y moneda; declaraciones válidas; necesidad respaldada; deuda con entidad, saldo, tipo, vencimiento, tasa y garantías cuando aplican."], "answer": 3, "explanation": "La opción D cumple simultáneamente con los requisitos críticos de documentación, vigencia, consistencia y soporte.", "lesson": "Un expediente no está listo porque tenga “casi todo”; debe cumplir todos los requisitos críticos."}, {"id": "021", "category": "Validación Documental", "tier": "PLATINUM", "group": "ACTA_01", "question": "Un BDO envía un acta de hace dos años porque contiene el detalle completo de accionistas, Junta Directiva y poderes del RL. Sin embargo, existe un acta más reciente no incluida. ¿Cuál sería la principal preocupación?", "options": ["El acta enviada podría no reflejar la estructura corporativa y los poderes vigentes de la empresa.", "El expediente requerirá estados financieros auditados.", "La empresa deberá presentar nuevamente las declaraciones de renta.", "Será necesario elaborar un nuevo KYC."], "answer": 0, "explanation": "ExpoCredit requiere el acta más reciente disponible para verificar cambios en accionistas, Junta, representación legal o facultades.", "lesson": "La prioridad es validar información vigente, no histórica."}, {"id": "022", "category": "Incorporación y Gobierno Corporativo", "tier": "PLATINUM+", "group": "ACTA_01", "question": "¿Cuál de las siguientes actas cumpliría mejor con los requisitos de ExpoCredit para validar la estructura corporativa de un prospecto?", "options": ["Acta de constitución con composición accionaria original y designación inicial del RL.", "Acta de hace tres años con detalle de accionistas, Junta Directiva y facultades del RL.", "Acta más reciente que muestra composición accionaria actual, Junta vigente, RL en funciones y poderes otorgados.", "Acta más reciente que únicamente designa al RL, sin incluir información accionaria ni facultades."], "answer": 2, "explanation": "El acta debe ser reciente y permitir validar composición accionaria, Junta vigente, RL y poderes otorgados.", "lesson": "No basta con que el acta sea reciente; también debe contener la información crítica."}, {"id": "023", "category": "Estructura Corporativa", "tier": "PLATINUM", "group": "UBO_01", "question": "Un prospecto tiene como accionista principal a Holding ABC LLC. El BDO entrega documentos de incorporación de la compañía operativa y de Holding ABC LLC. ¿En cuál escenario Crédito podría solicitar documentación adicional?", "options": ["Cuando Holding ABC LLC tenga más de cinco años de constituida.", "Cuando Holding ABC LLC sea accionista principal, pero aún no se haya identificado a las personas físicas al final de la cadena de propiedad.", "Cuando Holding ABC LLC tenga una Junta Directiva distinta a la del prospecto.", "Cuando Holding ABC LLC opere en un país diferente al de la compañía solicitante."], "answer": 1, "explanation": "Debe comprenderse toda la cadena de propiedad hasta identificar a las personas físicas beneficiarias finales.", "lesson": "La revisión no termina en la empresa accionista inmediata."}, {"id": "024", "category": "Incorporación y Gobierno Corporativo", "tier": "PLATINUM+", "group": "UBO_01", "question": "¿Cuál estructura documental cumpliría mejor con los requisitos de ExpoCredit cuando existen personas jurídicas como accionistas?", "options": ["Documentos de constitución de la empresa solicitante únicamente.", "Documentos de constitución de la empresa solicitante y de su accionista directo.", "Documentos de constitución de la empresa solicitante, de cada entidad dentro de la cadena de propiedad y documentación suficiente para identificar al Beneficiario Final (UBO).", "Documentos de constitución de la empresa solicitante y certificación firmada por el RL indicando quiénes son los accionistas."], "answer": 2, "explanation": "Cuando hay accionistas corporativos, se debe validar toda la cadena de propiedad hasta llegar al UBO.", "lesson": "No basta con identificar al accionista directo; hay que llegar al control final."}, {"id": "025", "category": "Ownership Declaration", "tier": "PLATINUM", "group": "OD_01", "question": "¿Cuál de las siguientes situaciones generaría una observación inmediata durante la validación del Ownership Declaration (OD)?", "options": ["Los porcentajes coinciden con el acta vigente, pero un nombre aparece abreviado respecto al documento de identidad.", "Los porcentajes de participación del OD no coinciden con los reflejados en el acta más reciente de la empresa.", "Uno de los accionistas tiene doble nacionalidad y ambas aparecen reflejadas.", "Uno de los accionistas posee menos del 10% de participación."], "answer": 1, "explanation": "Los porcentajes declarados en el OD deben coincidir exactamente con el acta vigente.", "lesson": "Un OD firmado no reemplaza la validación contra el acta más reciente."}, {"id": "026", "category": "Beneficiario Final (UBO)", "tier": "PLATINUM+", "group": "OD_01", "question": "Una empresa tiene como accionista a otra compañía. El BDO entrega correctamente el OD de la empresa solicitante, pero no presenta documentación adicional de la empresa accionista. ¿Cuál sería la principal observación?", "options": ["El OD puede considerarse suficiente siempre que la empresa accionista tenga menos del 50% de participación.", "Será necesario completar un OD adicional para la empresa accionista y continuar la validación hasta identificar a las personas físicas de la cadena de propiedad.", "Bastará con presentar los estados financieros de la empresa accionista.", "La validación puede completarse únicamente con el acta vigente del prospecto."], "answer": 1, "explanation": "Cuando existen accionistas corporativos, debe completarse un OD adicional para cada entidad hasta identificar a las personas físicas finales.", "lesson": "El OD no termina en el accionista corporativo; debe llegar al UBO."}, {"id": "027", "category": "Compliance Básico", "tier": "GOLD", "group": "UBO_02", "question": "Dentro del proceso de validación corporativa, ¿a qué se refiere el término UBO (Ultimate Beneficial Owner)?", "options": ["Al Representante Legal que firma los contratos de la empresa.", "A la persona física que en última instancia posee o controla la empresa, directa o indirectamente.", "Al accionista con el mayor porcentaje de participación registrado en el acta.", "Al miembro principal de la Junta Directiva."], "answer": 1, "explanation": "El UBO es la persona física que posee o controla una empresa, directa o indirectamente.", "lesson": "El UBO no necesariamente es el RL ni el accionista directo."}, {"id": "028", "category": "AML / Compliance Avanzado", "tier": "PLATINUM+", "group": "UBO_02", "question": "Durante la revisión de una estructura corporativa compleja, Crédito identifica todas las empresas accionistas, pero no puede determinar quiénes son las personas físicas que controlan la compañía al final de la cadena. ¿Cuál sería la principal preocupación?", "options": ["No podría completarse adecuadamente la validación requerida para los procesos de prevención de lavado de dinero.", "No sería posible calcular la antigüedad de la empresa.", "No podrían analizarse los estados financieros.", "No podrían verificarse los historiales de pago."], "answer": 0, "explanation": "Identificar a las personas físicas que controlan una empresa es fundamental dentro de AML/KYC.", "lesson": "Conocer sociedades intermedias no basta; hay que identificar quién controla realmente."}, {"id": "029", "category": "Compliance", "tier": "PLATINUM", "group": "AML_01", "question": "¿Cuál de las siguientes personas estaría obligatoriamente sujeta al proceso de due diligence por parte de Compliance?", "options": ["Un accionista con 8% de participación que no tiene funciones administrativas.", "El Director Comercial de la empresa sin facultades de administración.", "Un accionista con 12% de participación y el CFO de la compañía.", "Un proveedor estratégico que representa más del 50% de las compras."], "answer": 2, "explanation": "La debida diligencia aplica a accionistas ≥10%, RL y principales administradores como CEO, CFO o Director General.", "lesson": "Compliance analiza propiedad y control/administración relevante."}, {"id": "030", "category": "AML / Compliance Avanzado", "tier": "PLATINUM+", "group": "AML_01", "question": "¿Cuál de las siguientes estructuras tendría mayor probabilidad de requerir un análisis más exhaustivo por parte de Compliance?", "options": ["Empresa con dos accionistas personas físicas y RL claramente identificado.", "Empresa con tres accionistas corporativos en diferentes jurisdicciones y varias capas de propiedad antes de llegar a los beneficiarios finales.", "Empresa familiar con único accionista dueño del 100%.", "Empresa con diez accionistas personas físicas claramente identificadas."], "answer": 1, "explanation": "Las estructuras con múltiples capas de personas jurídicas requieren revisión más profunda para identificar beneficiarios finales.", "lesson": "A mayor complejidad corporativa, mayor profundidad de análisis."}, {"id": "031", "category": "Compliance Tributario", "tier": "PLATINUM+", "group": "TAX_01", "question": "¿Cuál afirmación describe correctamente el tratamiento de la documentación fiscal dentro del due diligence?", "options": ["Para México, el BDO debe solicitar y enviar Constancia de Situación Fiscal y Opinión de Cumplimiento del prospecto.", "Para Perú, el Reporte Tributario SUNAT puede omitirse si hay estados financieros auditados.", "Para México, ExpoCredit obtiene directamente la documentación fiscal del prospecto mediante Ekatena/SAT, pero sí requiere la documentación del RL y accionistas ≥10%.", "Para Ecuador, Chile y Costa Rica solo se requiere documentación tributaria si la empresa tiene más de tres años."], "answer": 2, "explanation": "En México, ExpoCredit obtiene directamente la documentación fiscal del prospecto mediante Ekatena/SAT, pero la validación tributaria del RL y accionistas relevantes sigue siendo obligatoria.", "lesson": "México tiene una excepción para el prospecto, no para todas las personas vinculadas."}, {"id": "032", "category": "Compliance Internacional", "tier": "PLATINUM+", "group": "PERU_COMPLIANCE_01", "question": "Un prospecto peruano entrega toda la documentación financiera, corporativa y comercial requerida. Sin embargo, ni el RL ni los accionistas ≥10% han firmado las Declaraciones Juradas. ¿Cuál sería la consecuencia más probable?", "options": ["Crédito podría continuar el análisis financiero mientras se reciben las firmas.", "El expediente podría avanzar si los estados financieros están auditados.", "No sería posible avanzar porque las Declaraciones Juradas son indispensables para gestionar internamente antecedentes penales y reportes de crédito.", "Bastaría con que únicamente el RL firme las Declaraciones Juradas."], "answer": 2, "explanation": "En Perú, prospecto, accionistas ≥10% y RL deben firmar Declaraciones Juradas desde el inicio.", "lesson": "Algunos documentos no solo generan observaciones; bloquean el avance del proceso."}, {"id": "033", "category": "Compliance Integral", "tier": "JACKPOT", "group": "COMPLIANCE_CHECKLIST_FINAL", "question": "¿Cuál de los siguientes expedientes estaría listo para ser enviado a Compliance sin generar observaciones inmediatas?", "options": ["Acta más reciente; OD firmado; IDs del RL y accionistas ≥10%; fiscal completa; actas de accionistas corporativos; cadena identificada; falta OD de una sociedad intermedia.", "Acta más reciente; OD firmado y consistente; ODs de toda la cadena hasta el UBO; IDs vigentes; fiscal correspondiente; Declaraciones Juradas firmadas Perú; antecedentes cuando aplican; Poderes de Dominio México.", "Acta más reciente; OD firmado; ODs de toda la cadena; IDs vigentes; fiscal; Declaraciones Juradas; falta validación de un accionista >10%.", "Acta más reciente; OD firmado y consistente; ODs de toda la cadena; IDs vigentes; fiscal; Declaraciones Juradas; antecedentes; faltan actas de dos accionistas corporativos."], "answer": 1, "explanation": "La opción B cumple integralmente: estructura corporativa validada, ODs hasta UBO, IDs, fiscal, requisitos por país y soporte de toda la cadena.", "lesson": "Compliance valida empresa, estructura accionaria, beneficiarios finales, administradores y requisitos por país."}, {"id": "034", "category": "Política de Crédito", "tier": "JACKPOT", "group": "SMALL_PROSPECTS_01", "question": "¿Cuál de los siguientes prospectos tendría mayor probabilidad de ser rechazado antes de llegar a Crédito o Comité bajo la política “By The Book” para líneas desde USD 250K?", "options": ["Línea USD 300K; 9 experiencias de pago; estados financieros completos; 2 deudores elegibles; notificación completada.", "Línea USD 250K; 10 experiencias de pago; estados financieros completos; 2 deudores elegibles; el cliente se niega a compartir los estados bancarios requeridos.", "Línea USD 350K; 8 experiencias de pago; estados financieros completos; 3 deudores elegibles; notificación completada.", "Línea USD 400K; 12 experiencias de pago; estados financieros completos; 4 deudores elegibles; notificación completada."], "answer": 1, "explanation": "Bajo “By The Book”, si hay restricciones para compartir información crítica como estados bancarios, el negocio no debe presentarse y será negado.", "lesson": "En prospectos pequeños no existen excepciones: todos los requisitos deben cumplirse desde el inicio."}];
+const prizes = ["$100","$200","$300","$500","$1.000","$2.000","$4.000","$8.000","$16.000","$32.000","$64.000","$125.000","$250.000","$500.000","$1.000.000","$2.000.000","$4.000.000","$8.000.000","$16.000.000","$32.000.000","$64.000.000","$125.000.000","$250.000.000","$500.000.000","$1.000.000.000"];
+let gameQuestions = [];
+let current = 0;
+let score = 0;
+let answered = false;
+let fiftyRemaining = 2;
+let phoneUsed = false;
+let eliminatedOptions = new Set();
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i=a.length-1;i>0;i--) {
+    const j=Math.floor(Math.random()*(i+1));
+    [a[i],a[j]]=[a[j],a[i]];
+  }
+  return a;
+}
+
+function buildGameQuestions() {
+  const usedGroups = new Set();
+  const selectedByTier = {"GOLD":[], "PLATINUM":[], "PLATINUM+":[], "JACKPOT":[]};
+
+  function canAdd(q) {
+    return !(q.group && usedGroups.has(q.group));
+  }
+  function add(q) {
+    selectedByTier[q.tier || "PLATINUM"].push(q);
+    if (q.group) usedGroups.add(q.group);
+  }
+
+  // Objetivo de complejidad para 25 preguntas:
+  // Subimos dificultad: menos GOLD, más PLATINUM+ y JACKPOT.
+  const targets = {"GOLD":4, "PLATINUM":7, "PLATINUM+":10, "JACKPOT":4};
+  const tiers = ["GOLD","PLATINUM","PLATINUM+","JACKPOT"];
+
+  for (const tier of tiers) {
+    for (const q of shuffle(QUESTION_BANK.filter(x => (x.tier || "PLATINUM") === tier))) {
+      if (selectedByTier[tier].length >= targets[tier]) break;
+      if (canAdd(q)) add(q);
+    }
+  }
+
+  // Rellenar si algún tier no alcanzó cupo por grupos de exclusión.
+  for (const q of shuffle(QUESTION_BANK)) {
+    const total = tiers.reduce((acc,t)=>acc+selectedByTier[t].length,0);
+    if (total >= 25) break;
+    if (canAdd(q) && !tiers.some(t => selectedByTier[t].find(x => x.id === q.id))) add(q);
+  }
+
+  // Orden final por complejidad: primero Gold, luego Platinum, luego Platinum+, y Jackpot al final.
+  return [
+    ...shuffle(selectedByTier["GOLD"]),
+    ...shuffle(selectedByTier["PLATINUM"]),
+    ...shuffle(selectedByTier["PLATINUM+"]),
+    ...shuffle(selectedByTier["JACKPOT"])
+  ].slice(0,25);
+}
+
+function startGame() {
+  gameQuestions = buildGameQuestions();
+  current = 0; score = 0; answered = false; phoneUsed=false;
+  fiftyRemaining = 2;
+  document.getElementById('startScreen').style.display='none';
+  document.getElementById('finalScreen').style.display='none';
+  document.getElementById('gameScreen').style.display='block';
+  renderMoney();
+  renderQuestion();
+}
+
+function renderMoney() {
+  const ul = document.getElementById('moneyList');
+  ul.innerHTML = "";
+  prizes.forEach((p,i) => {
+    const li = document.createElement("li");
+    if (i === current) li.className = "current";
+    if (i < current) li.className = "done";
+    const level = i < 5 ? 'p1' : i < 10 ? 'p2' : i < 15 ? 'p3' : i < 20 ? 'p4' : 'p5';
+    li.classList.add(level);
+    li.innerHTML = `<span>${i+1}</span><span>${p}</span>`;
+    ul.appendChild(li);
+  });
+}
+
+function renderLifelines() {
+  const fiftyEl = document.getElementById('life5050');
+  const phoneEl = document.getElementById('lifePhone');
+  const fiftyCount = document.getElementById('fiftyCount');
+  const phoneStatus = document.getElementById('phoneStatus');
+
+  if (fiftyCount) fiftyCount.innerText = fiftyRemaining;
+  if (fiftyEl) {
+    fiftyEl.className = "lifeline " + (fiftyRemaining > 0 ? "available" : "used");
+  }
+  if (phoneStatus) phoneStatus.innerText = phoneUsed ? "Usada" : "Disponible";
+  if (phoneEl) {
+    phoneEl.className = "lifeline " + (!phoneUsed ? "available" : "used");
+  }
+}
+
+function renderQuestion() {
+  answered = false;
+  if (audioOn) startSuspenseAudio();
+  eliminatedOptions = new Set();
+  const q = gameQuestions[current];
+  document.getElementById('qNumber').innerText = `Pregunta ${current+1} de 25 · ID #${q.id}`;
+  document.getElementById('qCategory').innerText = `${q.category} · ${q.tier}`;
+  document.getElementById('qPrize').innerText = prizes[current];
+  document.getElementById('questionText').innerText = q.question;
+  document.getElementById('feedback').style.display = 'none';
+  document.getElementById('phoneAdvice').style.display = 'none';
+  document.getElementById('nextBtn').style.display='none';
+
+  const opts = document.getElementById('options');
+  opts.innerHTML = "";
+  const labels = ["A","B","C","D"];
+  q.options.forEach((opt,idx)=> {
+    const btn = document.createElement("button");
+    btn.className = "option";
+    btn.id = "opt"+idx;
+    btn.innerHTML = `<strong>${labels[idx]}.</strong> ${opt}`;
+    btn.onclick = () => selectAnswer(idx);
+    opts.appendChild(btn);
+  });
+
+  const qnum = current + 1;
+  document.getElementById('fiftyBtn').disabled = (fiftyRemaining <= 0);
+  document.getElementById('phoneBtn').disabled = phoneUsed;
+  renderMoney();
+  renderLifelines();
+}
+
+function selectAnswer(idx) {
+  if (answered || eliminatedOptions.has(idx)) return;
+  answered = true;
+  stopSuspenseAudio();
+  const q = gameQuestions[current];
+  const correct = q.answer;
+  const labels = ["A","B","C","D"];
+
+  for (let i=0;i<4;i++) {
+    const btn = document.getElementById("opt"+i);
+    btn.onclick = null;
+    if (i === correct) btn.classList.add("correct");
+    if (i === idx && idx !== correct) btn.classList.add("wrong");
+  }
+
+  if (idx === correct) score++;
+  const fb = document.getElementById('feedback');
+  fb.className = "feedback " + (idx===correct ? "good" : "bad");
+  fb.style.display = "block";
+  fb.innerHTML = `
+    <h2>${idx===correct ? "✅ Respuesta correcta" : "❌ Respuesta incorrecta"}</h2>
+    <p class="answer">Respuesta correcta: ${labels[correct]}. ${q.options[correct]}</p>
+    <p><strong>Explicación:</strong> ${q.explanation}</p>
+    <p><strong>Lección clave:</strong> ${q.lesson}</p>
+  `;
+  const nextBtn = document.getElementById('nextBtn');
+  nextBtn.style.display='inline-block';
+  if (idx !== correct) {
+    nextBtn.innerText = "Terminar juego";
+    nextBtn.onclick = () => finishGame(true);
+  } else {
+    nextBtn.innerText = current < 24 ? "Continuar" : "Ver resultado final";
+    nextBtn.onclick = nextQuestion;
+  }
+}
+
+function useFifty() {
+  if (fiftyRemaining <= 0 || answered) return;
+  const q = gameQuestions[current];
+  const wrongs = [0,1,2,3].filter(i => i !== q.answer && !eliminatedOptions.has(i));
+  const remove = shuffle(wrongs).slice(0,2);
+  remove.forEach(i => {
+    eliminatedOptions.add(i);
+    document.getElementById("opt"+i).classList.add("disabled");
+  });
+  fiftyRemaining--;
+  document.getElementById('fiftyBtn').disabled = (fiftyRemaining <= 0);
+  renderLifelines();
+}
+
+function usePhone() {
+  if (phoneUsed || answered) return;
+  phoneUsed = true;
+  stopSuspenseAudio();
+  document.getElementById('phoneBtn').disabled = true;
+  renderLifelines();
+  const overlay = document.getElementById('pauseOverlay');
+  if (overlay) overlay.style.display = "flex";
+}
+
+function resumeFromPhone() {
+  const overlay = document.getElementById('pauseOverlay');
+  if (overlay) overlay.style.display = "none";
+  if (audioOn && !answered) startSuspenseAudio();
+}
+
+function nextQuestion() {
+  if (current < 24) {
+    current++;
+    renderQuestion();
+  } else {
+    finishGame();
+  }
+}
+
+function finishGame(eliminated=false) {
+  document.getElementById('gameScreen').style.display='none';
+  const fs = document.getElementById('finalScreen');
+  fs.style.display='block';
+  let title = "ExpoCredit Champion";
+  if (score < 10) title = "BDO en entrenamiento";
+  else if (score < 18) title = "BDO Profesional";
+  else if (score < 23) title = "Credit & Compliance Master";
+  fs.innerHTML = `
+    <h1>${eliminated ? "❌ Juego terminado" : "🏆 Resultado Final"}</h1>
+    <h2>${eliminated ? "Respuesta incorrecta" : title}</h2>
+    <p style="font-size:24px">Aciertos: <strong>${score} / 25</strong></p>
+    <p>Premio alcanzado: <strong>${score > 0 ? prizes[Math.min(score-1,24)] : "$0"}</strong></p>
+    <p>${eliminated ? "En esta versión, una respuesta incorrecta termina la partida." : "¡Excelente participación!"}</p>
+    <button class="primary" onclick="startGame()">Jugar de nuevo</button>
+  `;
+}
+
+let audioCtx = null;
+let audioOn = false;
+let audioTimer = null;
+
+function toggleAudio() {
+  audioOn = !audioOn;
+  const btn = document.getElementById('audioBtn');
+  btn.innerText = audioOn ? "Desactivar sonido" : "Activar sonido";
+  if (audioOn) startSuspenseAudio();
+  else stopSuspenseAudio();
+}
+
+function startSuspenseAudio() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  stopSuspenseAudio();
+  audioTimer = setInterval(() => {
+    if (!audioOn || answered) return;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = "sine";
+    osc.frequency.value = 220 + Math.random()*80;
+    gain.gain.value = 0.018;
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + 0.12);
+  }, 900);
+}
+
+function stopSuspenseAudio() {
+  if (audioTimer) clearInterval(audioTimer);
+  audioTimer = null;
+}
+
+</script>
+
+<div id="pauseOverlay" class="pauseBox">
+  <div class="pauseInner">
+    <h1>📞 Llamada a un amigo</h1>
+    <p>El juego queda en pausa para que el participante consulte a su amigo o experto.</p>
+    <p><strong>No se muestra ninguna respuesta ni sugerencia.</strong></p>
+    <button class="primary" onclick="resumeFromPhone()">Reanudar juego</button>
+  </div>
+</div>
+
+</body>
+</html>
